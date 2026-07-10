@@ -18,6 +18,8 @@
     dialogContent: $("#dialogContent"),
     favoriteToggle: $("#favoriteToggle"),
     toast: $("#toast"),
+    homepageDialog: $("#homepageDialog"),
+    homepageDialogContent: $("#homepageDialogContent"),
   };
 
   function loadFavorites() {
@@ -208,7 +210,9 @@
         <div class="card-actions">
           ${phoneLink}
           <a href="${mapUrl(item)}" target="_blank" rel="noopener">지도 보기</a>
-          <a href="${escapeHtml(homepage || homepageSearchUrl(item))}" target="_blank" rel="noopener">${homepage ? "홈페이지" : "홈페이지 찾기"}</a>
+          ${homepage
+            ? `<a href="#" data-action="homepage-select" data-id="${escapeHtml(item.id)}">홈페이지</a>`
+            : `<a href="${escapeHtml(homepageSearchUrl(item))}" target="_blank" rel="noopener">홈페이지 찾기</a>`}
           <button class="detail-button" data-action="detail">상세 보기</button>
         </div>
       </article>`;
@@ -327,7 +331,9 @@
           ${phoneAction}
           <a href="${mapUrl(item)}" target="_blank" rel="noopener">네이버 지도 ↗</a>
           <a href="${kakaoMapUrl(item)}" target="_blank" rel="noopener">카카오맵 ↗</a>
-          <a href="${escapeHtml(homepage || homepageSearchUrl(item))}" target="_blank" rel="noopener">${homepage ? "공식 홈페이지 ↗" : "홈페이지 찾기 ↗"}</a>
+          ${homepage
+            ? `<a href="#" data-action="homepage-select" data-id="${escapeHtml(item.id)}">공식 홈페이지 ↗</a>`
+            : `<a href="${escapeHtml(homepageSearchUrl(item))}" target="_blank" rel="noopener">홈페이지 찾기 ↗</a>`}
           <a href="${youtubeUrl(item)}" target="_blank" rel="noopener" style="background: #ffebeb; border-color: #ffd6d6; color: #e50914;">유튜브 검색 ↗</a>
           <button type="button" data-copy="${escapeHtml(item.address)}">주소 복사</button>
           <button type="button" data-share="${escapeHtml(item.id)}">정보 공유</button>
@@ -338,6 +344,31 @@
         </dl>
       </div>`;
     elements.dialog.showModal();
+  }
+
+  function openHomepageSelect(item) {
+    const homepage = homepageUrl(item);
+    const searchUrl = homepageSearchUrl(item);
+    elements.homepageDialogContent.innerHTML = `
+      <div class="homepage-dialog-header">
+        <p>HOMEPAGE SELECTOR</p>
+        <h3 id="homepageDialogTitle">${escapeHtml(item.name)}</h3>
+        <button class="homepage-dialog-close" aria-label="닫기">×</button>
+      </div>
+      <div class="homepage-dialog-body">
+        <p class="homepage-dialog-desc">
+          공식 웹사이트 바로가기 또는 연결 불안정에 대비한 네이버 검색 이동을 선택하실 수 있습니다.
+        </p>
+        <a href="${escapeHtml(homepage)}" class="homepage-btn-option primary" target="_blank" rel="noopener">
+          <span>🌐 공식 홈페이지 바로가기</span>
+          <span class="btn-icon">↗</span>
+        </a>
+        <a href="${escapeHtml(searchUrl)}" class="homepage-btn-option naver" target="_blank" rel="noopener">
+          <span>💚 네이버에 병원 검색하기</span>
+          <span class="btn-icon">↗</span>
+        </a>
+      </div>`;
+    elements.homepageDialog.showModal();
   }
 
   function saveFavorites() {
@@ -522,6 +553,10 @@
     const item = data.find((record) => String(record.id) === card.dataset.id);
     if (!item) return;
     if (action.dataset.action === "detail") openDetail(item);
+    if (action.dataset.action === "homepage-select") {
+      event.preventDefault();
+      openHomepageSelect(item);
+    }
     if (action.dataset.action === "favorite") {
       const id = String(item.id);
       state.favorites.has(id) ? state.favorites.delete(id) : state.favorites.add(id);
@@ -545,6 +580,21 @@
         await copyText(getShareText(item));
         showToast("상세 정보를 복사했습니다. 필요한 곳에 붙여넣어 공유하세요!");
       }
+    }
+    const homepageSelectBtn = event.target.closest('[data-action="homepage-select"]');
+    if (homepageSelectBtn) {
+      event.preventDefault();
+      const item = data.find((record) => String(record.id) === homepageSelectBtn.dataset.id);
+      if (item) openHomepageSelect(item);
+    }
+  });
+
+  elements.homepageDialog.addEventListener("click", (event) => {
+    if (event.target === elements.homepageDialog || event.target.closest(".homepage-dialog-close")) {
+      elements.homepageDialog.close();
+    }
+    if (event.target.closest(".homepage-btn-option")) {
+      elements.homepageDialog.close();
     }
   });
 
